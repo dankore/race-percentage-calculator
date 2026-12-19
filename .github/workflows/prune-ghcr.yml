@@ -1,0 +1,79 @@
+name: Prune unused GHCR versions
+
+on:
+  workflow_dispatch:
+
+permissions:
+  packages: write
+  contents: read
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Delete unused container versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES: race-percentage-calculator
+          KEEP_TAGS: latest,main,master,prod,production
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess, urllib.parse
+
+          packages = [p for p in os.environ["PACKAGES"].split(",") if p]
+          keep_tags = {t for t in os.environ.get("KEEP_TAGS", "").split(",") if t}
+          keep_tags.update({"master", "main", "latest", "prod", "production"})
+
+          def gh(args):
+              return subprocess.run(["gh", "api", *args], capture_output=True, text=True)
+
+          deleted = kept = failed = 0
+          for package in packages:
+              versions = []
+              page = 1
+              while True:
+                  path = (
+                      "user/packages/container/"
+                      + urllib.parse.quote(package, safe="")
+                      + f"/versions?per_page=100&page={page}"
+                  )
+                  p = gh([path])
+                  if p.returncode != 0:
+                      print(f"LIST_FAIL {package} {(p.stderr or p.stdout).strip()[:200]}")
+                      failed += 1
+                      break
+                  batch = json.loads(p.stdout or "[]")
+                  if not batch:
+                      break
+                  versions.extend(batch)
+                  if len(batch) < 100:
+                      break
+                  page += 1
+              if not versions:
+                  print(f"{package}: no versions listed")
+                  continue
+              versions.sort(key=lambda v: v.get("created_at") or "", reverse=True)
+              newest_id = versions[0]["id"]
+              print(f"{package}: {len(versions)} versions")
+              for v in versions:
+                  tags = set((((v.get("metadata") or {}).get("container") or {}).get("tags")) or [])
+                  if v["id"] == newest_id or (tags & keep_tags):
+                      kept += 1
+                      continue
+                  p = gh([
+                      "-X", "DELETE",
+                      "user/packages/container/"
+                      + urllib.parse.quote(package, safe="")
+                      + f"/versions/{v['id']}",
+                  ])
+                  if p.returncode == 0:
+                      deleted += 1
+                  else:
+                      failed += 1
+                      print(f"DELETE_FAIL {package} {v['id']} {(p.stderr or p.stdout)[:160]}")
+          print(f"kept={kept} deleted={deleted} failed={failed}")
+          if failed:
+              raise SystemExit(1)
+          PY
