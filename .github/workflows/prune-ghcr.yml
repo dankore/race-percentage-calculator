@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   prune:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, omen]
     timeout-minutes: 60
     steps:
       - name: Delete unused container versions
