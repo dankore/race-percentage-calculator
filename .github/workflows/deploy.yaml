@@ -2,10 +2,9 @@ name: Create and publish a Docker image
 
 on:
   push:
-    paths-ignore:
-      - '.github/workflows/prune-ghcr.yml'
     branches: ['master']
     paths-ignore:
+      - '.github/workflows/prune-ghcr.yml'
       - 'README.md'
   workflow_dispatch:
 
