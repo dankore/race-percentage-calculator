@@ -36,8 +36,25 @@ const pages = [
   },
 ];
 
-const generateHtmlPlugins = () =>
-  pages.map(page => new HtmlWebpackPlugin({ ...page }));
+const generateHtmlPlugins = (isProduction) =>
+  pages.map(
+    page =>
+      new HtmlWebpackPlugin({
+        ...page,
+        // Keep Cloudflare email_off comments so Email Obfuscation does not
+        // rewrite mailto links into crawlable /cdn-cgi/l/email-protection 404s.
+        minify: isProduction
+          ? {
+              collapseWhitespace: true,
+              removeComments: false,
+              removeRedundantAttributes: true,
+              removeScriptTypeAttributes: true,
+              removeStyleLinkTypeAttributes: true,
+              useShortDoctype: true,
+            }
+          : false,
+      }),
+  );
 
 const paths = [
   {
@@ -89,7 +106,7 @@ module.exports = (env, argv) => {
   console.log({ isProduction });
 
   const plugins = [
-    ...generateHtmlPlugins(),
+    ...generateHtmlPlugins(isProduction),
     new MiniCssExtractPlugin({
       filename: 'assets/styles/main.[contenthash].css',
       chunkFilename: 'assets/styles/[id].[contenthash].css',
