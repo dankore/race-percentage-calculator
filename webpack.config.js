@@ -59,46 +59,44 @@ const generateHtmlPlugins = (isProduction) =>
 const paths = [
   {
     path: '/',
-    lastmod: new Date().toISOString(),
+    lastmod: '2026-12-21',
     priority: 1.0,
     changefreq: 'daily',
   },
   {
     path: '/blog/',
-    lastmod: new Date().toISOString(),
+    lastmod: '2026-12-21',
     priority: 0.9,
     changefreq: 'weekly',
   },
   {
     path: '/blog/genealogy-research-tips/',
-    lastmod: new Date().toISOString(),
+    lastmod: '2026-12-21',
     priority: 0.8,
     changefreq: 'monthly',
   },
   {
     path: '/blog/understanding-dna-tests/',
-    lastmod: new Date().toISOString(),
+    lastmod: '2026-12-21',
     priority: 0.8,
     changefreq: 'monthly',
   },
   {
     path: '/blog/cultural-heritage-resources/',
-    lastmod: new Date().toISOString(),
+    lastmod: '2026-12-21',
     priority: 0.8,
     changefreq: 'monthly',
   },
   {
     path: '/dna-import/',
-    lastmod: new Date().toISOString(),
+    lastmod: '2026-12-21',
     priority: 0.85,
     changefreq: 'weekly',
   },
 ];
 
-const timestamp = new Date().toISOString();
 const sitemapHeaders = {
   '<?xml-stylesheet type="text/xsl" href="sitemap.xsl"?>': false,
-  [`<!-- generated-on="${timestamp}" -->`]: true,
 };
 
 module.exports = (env, argv) => {
